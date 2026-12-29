@@ -1,11 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using TeamTask.Api.Data;
+using TeamTask.Api.Interfaces;
+using TeamTask.Api.Middleware;
+using TeamTask.Api.Services;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
 builder.Services.AddOpenApi();
+
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+
+builder.Services.AddHttpContextAccessor();
+
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
@@ -25,5 +35,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapControllers();
+app.UseMiddleware<CurrentUserMiddleware>();
 
 app.Run();

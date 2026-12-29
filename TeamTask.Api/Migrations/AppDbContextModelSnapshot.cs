@@ -97,6 +97,32 @@ namespace TeamTask.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Ayşe",
+                            Role = 0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Mehmet",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Zeynep",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Can",
+                            Role = 1
+                        });
                 });
 
             modelBuilder.Entity("TeamTask.Api.Entities.WorkItem", b =>
