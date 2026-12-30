@@ -19,4 +19,5 @@ public interface IWorkItemRepository
     Task<bool> HasIncompleteSubTasksAsync(int workItemId);
 
     Task AddStatusHistoryAsync(StatusHistory statusHistory);
+    Task<int> CountInProgressByUserIdAsync(int userId);
 }

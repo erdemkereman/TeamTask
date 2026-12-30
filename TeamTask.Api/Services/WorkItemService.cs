@@ -95,6 +95,12 @@ public class WorkItemService : IWorkItemService
             dto.Priority,
             dto.DueDate,
             dto.AssignedUserId);
+        
+        if (workItem.Status == WorkItemStatus.InProgress &&
+            workItem.AssignedUserId != dto.AssignedUserId)
+        {
+            await ValidateWipLimitAsync(dto.AssignedUserId);
+        }
 
         workItem.Title = dto.Title.Trim();
         workItem.AssignedUserId = dto.AssignedUserId;
@@ -129,14 +135,18 @@ public class WorkItemService : IWorkItemService
         WorkItemStatus oldStatus = workItem.Status;
         WorkItemStatus newStatus = dto.Status.Value;
 
-        // Status transition validation
+     
         if (!IsValidStatusTransition(oldStatus, newStatus))
         {
             throw new InvalidOperationException(
                 $"Invalid status transition from {oldStatus} to {newStatus}.");
         }
-
-        // Subtask completion validation
+        
+        if (newStatus == WorkItemStatus.InProgress)
+        {
+            await ValidateWipLimitAsync(workItem.AssignedUserId);
+        }
+       
         if (newStatus == WorkItemStatus.Done &&
             await _workItemRepository.HasIncompleteSubTasksAsync(id))
         {
@@ -144,10 +154,10 @@ public class WorkItemService : IWorkItemService
                 "All subtasks must be completed before marking the work item as Done.");
         }
 
-        // Update status
+     
         workItem.Status = newStatus;
 
-        // Create status history
+       
         StatusHistory statusHistory = new StatusHistory
         {
             WorkItemId = workItem.Id,
@@ -159,7 +169,7 @@ public class WorkItemService : IWorkItemService
 
         await _workItemRepository.AddStatusHistoryAsync(statusHistory);
 
-        // Save both changes atomically
+       
         await _workItemRepository.UpdateAsync();
 
         return MapToResponseDto(workItem);
@@ -235,5 +245,18 @@ public class WorkItemService : IWorkItemService
             DueDate = workItem.DueDate,
             Status = workItem.Status
         };
+    }
+    private const int MaxInProgressWorkItems = 3;
+
+    private async Task ValidateWipLimitAsync(int userId)
+    {
+        int activeCount = await _workItemRepository
+            .CountInProgressByUserIdAsync(userId);
+
+        if (activeCount >= MaxInProgressWorkItems)
+        {
+            throw new InvalidOperationException(
+                $"User cannot have more than {MaxInProgressWorkItems} in-progress work items.");
+        }
     }
 }
