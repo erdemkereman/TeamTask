@@ -80,14 +80,3 @@ Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContin
 ```
 
 Bundan sonra normal API'yi tekrar başlatabilirsin. Normal TeamTaskDb değiştirilmez (indeks migration'ı dışında).
-
-## 4. Commit
-
-```powershell
-git status
-git add .
-git commit -m "feat: TEAM-10 implement workload report and performance benchmark"
-git push -u origin feature/TEAM-10
-```
-
-Build, migration, rapor ve gerçek performans testi tamamlanmadan merge etme. KARARLAR.md içindeki ölçüm alanını gerçek çıktı ile doldur. Sonraki görev TEAM-11 (Automated Tests), TEAM-12 (Documentation), TEAM-13 (Final Review), TEAM-14 (isteğe bağlı Concurrency).

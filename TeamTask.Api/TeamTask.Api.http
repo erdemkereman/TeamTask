@@ -1,12 +1,119 @@
-@TeamTask.Api_HostAddress = http://localhost:5193
+@host = http://localhost:5193
 @userId = 2
+@adminId = 1
+@otherUserId = 3
+@workItemId = 0
+@subTaskId = 0
 
-### List work items
-GET {{TeamTask.Api_HostAddress}}/api/workitems?pageNumber=1&pageSize=10
+### List
+GET {{host}}/api/workitems?pageNumber=1&pageSize=10
 X-User-Id: {{userId}}
-Accept: application/json
 
-### Workload report
-GET {{TeamTask.Api_HostAddress}}/api/reports/workload
+### Filter
+GET {{host}}/api/workitems?status=1&assignedUserId={{userId}}
 X-User-Id: {{userId}}
-Accept: application/json
+
+### Create (set workItemId from response before continuing)
+POST {{host}}/api/workitems
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "title": "API development",
+  "assignedUserId": 2,
+  "priority": 1,
+  "dueDate": "2030-01-15T12:00:00Z"
+}
+
+### Details
+GET {{host}}/api/workitems/{{workItemId}}
+X-User-Id: {{userId}}
+
+### Update
+PUT {{host}}/api/workitems/{{workItemId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "title": "Updated API development",
+  "assignedUserId": 2,
+  "priority": 2,
+  "dueDate": "2030-01-15T12:00:00Z"
+}
+
+### Create subtask (set subTaskId from response)
+POST {{host}}/api/workitems/{{workItemId}}/subtasks
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "title": "Database configuration"
+}
+
+### List subtasks
+GET {{host}}/api/workitems/{{workItemId}}/subtasks
+X-User-Id: {{userId}}
+
+### Unauthorized status change (403)
+PATCH {{host}}/api/workitems/{{workItemId}}/status
+X-User-Id: {{otherUserId}}
+Content-Type: application/json
+
+{
+  "status": 1
+}
+
+### Invalid ToDo to Done transition (409)
+PATCH {{host}}/api/workitems/{{workItemId}}/status
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "status": 2
+}
+
+### Start
+PATCH {{host}}/api/workitems/{{workItemId}}/status
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "status": 1
+}
+
+### Reject completion while subtask is incomplete (409)
+PATCH {{host}}/api/workitems/{{workItemId}}/status
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "status": 2
+}
+
+### Complete subtask
+PATCH {{host}}/api/workitems/{{workItemId}}/subtasks/{{subTaskId}}/complete
+X-User-Id: {{userId}}
+
+### Admin completes work item
+PATCH {{host}}/api/workitems/{{workItemId}}/status
+X-User-Id: {{adminId}}
+Content-Type: application/json
+
+{
+  "status": 2
+}
+
+### Status history
+GET {{host}}/api/workitems/{{workItemId}}/history
+X-User-Id: {{userId}}
+
+### Workload
+GET {{host}}/api/reports/workload
+X-User-Id: {{userId}}
+
+### Missing current user (401)
+GET {{host}}/api/workitems
+
+### Delete only the created test task
+DELETE {{host}}/api/workitems/{{workItemId}}
+X-User-Id: {{userId}}

@@ -21,7 +21,7 @@ dotnet build
 dotnet test
 ```
 
-Mevcut 10 birim testi korunur. Transaction callback'i için Moq setup eklenmiş, ayrıca yeniden atamanın transaction callback'i içinde çalıştığını doğrulayan bir test eklenmiştir. Toplam beklenen test sayısı 11. Unit testler SQL Server kilit davranışını kanıtlamaz.
+Mevcut 10 birim testi korunur. Transaction callback'i için Moq setup eklenmiş, ayrıca yeniden atamanın transaction callback'i içinde çalıştığını doğrulayan bir test eklenmiştir. Son yerel çalıştırmada 11 testin tamamı geçti; başarısız ve atlanan test yok. Unit testler SQL Server kilit davranışını tek başına kanıtlamaz.
 
 ## 2. Gerçek SQL Server üzerinde eşzamanlı HTTP testi
 
@@ -60,4 +60,4 @@ Test bitince Ctrl+C ile API'yi durdurun, aynı terminalde:
 Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContinue
 ```
 
-README ve KARARLAR.md bir sonraki dokümantasyon taskında gerçek test çıktılarıyla güncellenecektir.
+Gerçek yerel çalıştırmada 15 istek çiftinin tamamı başarılı oldu. Tur bazlı sonuçlar ve teknik kararlar [KARARLAR.md](../KARARLAR.md) dosyasındadır.
