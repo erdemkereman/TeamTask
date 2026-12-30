@@ -89,4 +89,14 @@ public class WorkItemRepository:IWorkItemRepository
             .CountAsync(x => x.AssignedUserId == userId &&
                              x.Status == WorkItemStatus.InProgress);
     }
+    public async Task<List<StatusHistory>> GetStatusHistoryAsync(int workItemId)
+    {
+        return await _dbContext.StatusHistories
+            .AsNoTracking()
+            .Include(x => x.ChangedByUser)
+            .Where(x => x.WorkItemId == workItemId)
+            .OrderBy(x => x.ChangedAt)
+            .ThenBy(x => x.Id)
+            .ToListAsync();
+    }
 }

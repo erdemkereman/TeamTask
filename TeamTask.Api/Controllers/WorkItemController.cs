@@ -66,4 +66,13 @@ public class WorkItemController : ControllerBase
 
         return Ok(workItem);
     }
+    
+    [HttpGet("{id:int}/history")]
+    public async Task<IActionResult> GetStatusHistory(int id)
+    {
+        var histories = await _workItemService
+            .GetStatusHistoryAsync(id);
+
+        return Ok(histories);
+    }
 }

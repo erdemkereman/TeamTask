@@ -4,6 +4,7 @@ using TeamTask.Api.Interfaces;
 using TeamTask.Api.Middleware;
 using TeamTask.Api.Repositories;
 using TeamTask.Api.Services;
+using TeamTask.Api.Exceptions;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,7 +26,12 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
+
 
 if (app.Environment.IsDevelopment())
 {
@@ -38,8 +44,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-app.MapControllers();
+app.UseExceptionHandler();
 app.UseMiddleware<CurrentUserMiddleware>();
+app.MapControllers();
 
 app.Run();

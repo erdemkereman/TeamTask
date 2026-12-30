@@ -1,4 +1,5 @@
-﻿using TeamTask.Api.DTOs.WorkItems;
+﻿using TeamTask.Api.DTOs;
+using TeamTask.Api.DTOs.WorkItems;
 using TeamTask.Api.Entities;
 using TeamTask.Api.Enums;
 using TeamTask.Api.Interfaces;
@@ -117,7 +118,7 @@ public class WorkItemService : IWorkItemService
     {
         WorkItem workItem = await GetWorkItemOrThrowAsync(id);
 
-        // Authorization
+       
         if (_currentUserService.UserId != workItem.AssignedUserId &&
             _currentUserService.Role != Role.Admin)
         {
@@ -125,7 +126,7 @@ public class WorkItemService : IWorkItemService
                 "Only the assigned user or an admin can change the status.");
         }
 
-        // Status validation
+       
         if (!dto.Status.HasValue ||
             !Enum.IsDefined(dto.Status.Value))
         {
@@ -180,6 +181,25 @@ public class WorkItemService : IWorkItemService
         WorkItem workItem = await GetWorkItemOrThrowAsync(id);
 
         await _workItemRepository.DeleteAsync(workItem);
+    }
+    
+    public async Task<List<StatusHistoryResponseDto>> GetStatusHistoryAsync(int workItemId)
+    {
+        await GetWorkItemOrThrowAsync(workItemId);
+
+        var histories = await _workItemRepository
+            .GetStatusHistoryAsync(workItemId);
+
+        return histories.Select(x => new StatusHistoryResponseDto
+        {
+            Id = x.Id,
+            WorkItemId = x.WorkItemId,
+            OldStatus = x.OldStatus,
+            NewStatus = x.NewStatus,
+            ChangedByUserId = x.ChangedByUserId,
+            ChangedByUsername = x.ChangedByUser.Name,
+            ChangedAt = x.ChangedAt
+        }).ToList();
     }
 
     private static bool IsValidStatusTransition(

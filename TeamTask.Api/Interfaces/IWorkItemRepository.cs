@@ -20,4 +20,5 @@ public interface IWorkItemRepository
 
     Task AddStatusHistoryAsync(StatusHistory statusHistory);
     Task<int> CountInProgressByUserIdAsync(int userId);
+    Task<List<StatusHistory>> GetStatusHistoryAsync(int workItemId);
 }
