@@ -49,7 +49,9 @@ namespace TeamTask.Api.Migrations
 
                     b.HasIndex("ChangedByUserId");
 
-                    b.HasIndex("WorkItemId");
+                    b.HasIndex("OldStatus", "NewStatus", "ChangedAt", "WorkItemId");
+
+                    b.HasIndex("WorkItemId", "OldStatus", "NewStatus", "ChangedAt");
 
                     b.ToTable("StatusHistories");
                 });
@@ -151,7 +153,7 @@ namespace TeamTask.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AssignedUserId");
+                    b.HasIndex("AssignedUserId", "Status", "DueDate");
 
                     b.ToTable("WorkItems");
                 });

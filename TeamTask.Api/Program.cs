@@ -18,6 +18,8 @@ builder.Services.AddScoped<IWorkItemRepository, WorkItemRepository>();
 builder.Services.AddScoped<IWorkItemService, WorkItemService>();
 builder.Services.AddScoped<ISubTaskRepository, SubTaskRepository>();
 builder.Services.AddScoped<ISubTaskService, SubTaskService>();
+builder.Services.AddScoped<IWorkloadRepository, WorkloadRepository>();
+builder.Services.AddScoped<IWorkloadService, WorkloadService>();
 
 
 builder.Services.AddHttpContextAccessor();

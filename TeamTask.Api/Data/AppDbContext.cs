@@ -35,6 +35,17 @@ public class AppDbContext:DbContext
             .HasForeignKey(w=>w.ChangedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
         
+        // Cover the per-user workload counts and WIP checks.
+        modelBuilder.Entity<WorkItem>()
+            .HasIndex(w => new { w.AssignedUserId, w.Status, w.DueDate });
+
+        // Support the recent-completions range filter and start lookup per task.
+        modelBuilder.Entity<StatusHistory>()
+            .HasIndex(h => new { h.OldStatus, h.NewStatus, h.ChangedAt, h.WorkItemId });
+
+        modelBuilder.Entity<StatusHistory>()
+            .HasIndex(h => new { h.WorkItemId, h.OldStatus, h.NewStatus, h.ChangedAt });
+
         modelBuilder.Entity<User>().HasData(
             new User { Id = 1, Name = "Ayşe", Role = Role.Admin },
             new User { Id = 2, Name = "Mehmet", Role = Role.Member },

@@ -1,6 +1,12 @@
 @TeamTask.Api_HostAddress = http://localhost:5193
+@userId = 2
 
-GET {{TeamTask.Api_HostAddress}}/weatherforecast/
+### List work items
+GET {{TeamTask.Api_HostAddress}}/api/workitems?pageNumber=1&pageSize=10
+X-User-Id: {{userId}}
 Accept: application/json
 
-###
+### Workload report
+GET {{TeamTask.Api_HostAddress}}/api/reports/workload
+X-User-Id: {{userId}}
+Accept: application/json
