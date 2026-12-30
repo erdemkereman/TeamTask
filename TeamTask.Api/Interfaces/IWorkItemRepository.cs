@@ -1,10 +1,15 @@
 ﻿using TeamTask.Api.Entities;
+using TeamTask.Api.Enums;
 
 namespace TeamTask.Api.Interfaces;
 
 public interface IWorkItemRepository
 {
-    public Task<List<WorkItem>> GetAllAsync();
+    Task<List<WorkItem>> GetAllAsync(
+        int pageNumber,
+        int pageSize,
+        WorkItemStatus? status,
+        int? assignedUserId);
     public Task<WorkItem?> GetByIdAsync(int id);
     public Task AddAsync(WorkItem workItem);
     public Task UpdateAsync();

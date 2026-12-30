@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TeamTask.Api.Data;
 using TeamTask.Api.Entities;
+using TeamTask.Api.Enums;
 using TeamTask.Api.Interfaces;
 
 namespace TeamTask.Api.Repositories;
@@ -13,14 +14,31 @@ public class WorkItemRepository:IWorkItemRepository
         _dbContext = dbContext;
     }
     
-    public async Task<List<WorkItem>> GetAllAsync()
+    public async Task<List<WorkItem>> GetAllAsync(
+        int pageNumber,
+        int pageSize,
+        WorkItemStatus? status,
+        int? assignedUserId)
     {
-        List<WorkItem> workItems = await _dbContext.WorkItems
+        IQueryable<WorkItem> query = _dbContext.WorkItems
             .AsNoTracking()
-            .Include(x => x.AssignedUser)
+            .Include(x => x.AssignedUser);
+
+        if (status.HasValue)
+        {
+            query = query.Where(x => x.Status == status.Value);
+        }
+
+        if (assignedUserId.HasValue)
+        {
+            query = query.Where(x => x.AssignedUserId == assignedUserId.Value);
+        }
+
+        return await query
+            .OrderBy(x => x.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
-        
-        return workItems;
     }
 
     public async Task<WorkItem?> GetByIdAsync(int id)

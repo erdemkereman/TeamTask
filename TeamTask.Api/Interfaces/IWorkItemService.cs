@@ -5,7 +5,7 @@ namespace TeamTask.Api.Interfaces;
 
 public interface IWorkItemService
 {
-    public Task<List<WorkItemResponseDto>> GetAllAsync();
+    Task<List<WorkItemResponseDto>> GetAllAsync(WorkItemQueryDto query);
     public Task<WorkItemResponseDto> GetByIdAsync(int id);
     public Task<WorkItemResponseDto> CreateAsync(CreateWorkItemDto dto);
     public Task<WorkItemResponseDto> UpdateAsync(int id, UpdateWorkItemDto dto);

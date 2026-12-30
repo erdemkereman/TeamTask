@@ -14,9 +14,39 @@ public class WorkItemService : IWorkItemService
         _workItemRepository = workItemRepository;
     }
 
-    public async Task<List<WorkItemResponseDto>> GetAllAsync()
+    public async Task<List<WorkItemResponseDto>> GetAllAsync(
+        WorkItemQueryDto query)
     {
-        List<WorkItem> workItems = await _workItemRepository.GetAllAsync();
+        if (query.PageNumber < 1)
+        {
+            throw new ArgumentException("Page number must be at least 1.");
+        }
+
+        if (query.PageSize < 1 || query.PageSize > 100)
+        {
+            throw new ArgumentException("Page size must be between 1 and 100.");
+        }
+
+        if (query.Status.HasValue && !Enum.IsDefined(query.Status.Value))
+        {
+            throw new ArgumentException("Invalid status.");
+        }
+
+        if (query.AssignedUserId.HasValue && query.AssignedUserId.Value < 1)
+        {
+            throw new ArgumentException("Invalid assigned user ID.");
+        }
+
+        if ((long)(query.PageNumber - 1) * query.PageSize > int.MaxValue)
+        {
+            throw new ArgumentException("Page number is too large.");
+        }
+
+        List<WorkItem> workItems = await _workItemRepository.GetAllAsync(
+            query.PageNumber,
+            query.PageSize,
+            query.Status,
+            query.AssignedUserId);
 
         return workItems.Select(MapToResponseDto).ToList();
     }

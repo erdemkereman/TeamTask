@@ -16,9 +16,9 @@ public class WorkItemController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] WorkItemQueryDto query)
     {
-        var workItems = await _workItemService.GetAllAsync();
+        var workItems = await _workItemService.GetAllAsync(query);
 
         return Ok(workItems);
     }
