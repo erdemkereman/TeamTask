@@ -15,4 +15,8 @@ public interface IWorkItemRepository
     public Task UpdateAsync();
     public Task DeleteAsync(WorkItem workItem);
     public Task<bool> UserExistsAsync(int userId);
+    
+    Task<bool> HasIncompleteSubTasksAsync(int workItemId);
+
+    Task AddStatusHistoryAsync(StatusHistory statusHistory);
 }

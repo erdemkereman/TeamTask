@@ -70,4 +70,16 @@ public class WorkItemRepository:IWorkItemRepository
     {
        return _dbContext.Users.AnyAsync(x=>x.Id==userId);
     }
+
+    public async Task<bool> HasIncompleteSubTasksAsync(int workItemId)
+    {
+        return await _dbContext.SubTasks
+            .AnyAsync(x => x.WorkItemId == workItemId
+                           && !x.IsCompleted);
+    }
+
+    public async Task AddStatusHistoryAsync(StatusHistory statusHistory)
+    {
+        await _dbContext.StatusHistories.AddAsync(statusHistory);
+    }
 }

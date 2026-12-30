@@ -57,4 +57,13 @@ public class WorkItemController : ControllerBase
 
         return NoContent();
     }
+    
+    [HttpPatch("{id:int}/status")]
+    public async Task<IActionResult> UpdateStatus(
+        int id, UpdateWorkItemStatusDto dto)
+    {
+        var workItem = await _workItemService.UpdateStatusAsync(id, dto);
+
+        return Ok(workItem);
+    }
 }

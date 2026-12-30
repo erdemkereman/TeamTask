@@ -8,10 +8,14 @@ namespace TeamTask.Api.Services;
 public class WorkItemService : IWorkItemService
 {
     private readonly IWorkItemRepository _workItemRepository;
+    private readonly ICurrentUserService _currentUserService;
 
-    public WorkItemService(IWorkItemRepository workItemRepository)
+    public WorkItemService(
+        IWorkItemRepository workItemRepository,
+        ICurrentUserService currentUserService)
     {
         _workItemRepository = workItemRepository;
+        _currentUserService = currentUserService;
     }
 
     public async Task<List<WorkItemResponseDto>> GetAllAsync(
@@ -58,7 +62,8 @@ public class WorkItemService : IWorkItemService
         return MapToResponseDto(workItem);
     }
 
-    public async Task<WorkItemResponseDto> CreateAsync(CreateWorkItemDto dto)
+    public async Task<WorkItemResponseDto> CreateAsync(
+        CreateWorkItemDto dto)
     {
         await ValidateWorkItemAsync(
             dto.Title,
@@ -101,11 +106,81 @@ public class WorkItemService : IWorkItemService
         return await GetByIdAsync(workItem.Id);
     }
 
+    public async Task<WorkItemResponseDto> UpdateStatusAsync(
+        int id, UpdateWorkItemStatusDto dto)
+    {
+        WorkItem workItem = await GetWorkItemOrThrowAsync(id);
+
+        // Authorization
+        if (_currentUserService.UserId != workItem.AssignedUserId &&
+            _currentUserService.Role != Role.Admin)
+        {
+            throw new UnauthorizedAccessException(
+                "Only the assigned user or an admin can change the status.");
+        }
+
+        // Status validation
+        if (!dto.Status.HasValue ||
+            !Enum.IsDefined(dto.Status.Value))
+        {
+            throw new ArgumentException("Invalid or missing status.");
+        }
+
+        WorkItemStatus oldStatus = workItem.Status;
+        WorkItemStatus newStatus = dto.Status.Value;
+
+        // Status transition validation
+        if (!IsValidStatusTransition(oldStatus, newStatus))
+        {
+            throw new InvalidOperationException(
+                $"Invalid status transition from {oldStatus} to {newStatus}.");
+        }
+
+        // Subtask completion validation
+        if (newStatus == WorkItemStatus.Done &&
+            await _workItemRepository.HasIncompleteSubTasksAsync(id))
+        {
+            throw new InvalidOperationException(
+                "All subtasks must be completed before marking the work item as Done.");
+        }
+
+        // Update status
+        workItem.Status = newStatus;
+
+        // Create status history
+        StatusHistory statusHistory = new StatusHistory
+        {
+            WorkItemId = workItem.Id,
+            OldStatus = oldStatus,
+            NewStatus = newStatus,
+            ChangedByUserId = _currentUserService.UserId,
+            ChangedAt = DateTime.UtcNow
+        };
+
+        await _workItemRepository.AddStatusHistoryAsync(statusHistory);
+
+        // Save both changes atomically
+        await _workItemRepository.UpdateAsync();
+
+        return MapToResponseDto(workItem);
+    }
+
     public async Task DeleteAsync(int id)
     {
         WorkItem workItem = await GetWorkItemOrThrowAsync(id);
 
         await _workItemRepository.DeleteAsync(workItem);
+    }
+
+    private static bool IsValidStatusTransition(
+        WorkItemStatus oldStatus,
+        WorkItemStatus newStatus)
+    {
+        return (oldStatus == WorkItemStatus.ToDo &&
+                newStatus == WorkItemStatus.InProgress)
+               ||
+               (oldStatus == WorkItemStatus.InProgress &&
+                newStatus == WorkItemStatus.Done);
     }
 
     private async Task<WorkItem> GetWorkItemOrThrowAsync(int id)
