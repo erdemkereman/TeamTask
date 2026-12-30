@@ -25,6 +25,11 @@ public class WorkItemServiceTests
         _currentUserMock.Setup(x => x.Role).Returns(Role.Member);
 
         _repositoryMock
+            .Setup(x => x.ExecuteSerializableAsync(
+                It.IsAny<Func<Task<WorkItemResponseDto>>>()))
+            .Returns((Func<Task<WorkItemResponseDto>> operation) => operation());
+
+        _repositoryMock
             .Setup(x => x.UpdateAsync())
             .Returns(Task.CompletedTask);
 
@@ -283,6 +288,60 @@ public class WorkItemServiceTests
         VerifyNoWrites();
     }
 
+    [TestMethod]
+    public async Task UpdateAsync_ShouldAllow_ActiveReassignmentWithinTransaction()
+    {
+        var workItem = ArrangeWorkItem(WorkItemStatus.InProgress);
+        bool insideOperation = false;
+
+        _repositoryMock
+            .Setup(x => x.ExecuteSerializableAsync(
+                It.IsAny<Func<Task<WorkItemResponseDto>>>()))
+            .Returns(async (Func<Task<WorkItemResponseDto>> operation) =>
+            {
+                insideOperation = true;
+                try
+                {
+                    return await operation();
+                }
+                finally
+                {
+                    insideOperation = false;
+                }
+            });
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(1))
+            .Callback(() => Assert.IsTrue(insideOperation))
+            .ReturnsAsync(workItem);
+        _repositoryMock.Setup(x => x.UserExistsAsync(3))
+            .ReturnsAsync(true);
+        _repositoryMock.Setup(x => x.CountInProgressByUserIdAsync(3))
+            .Callback(() => Assert.IsTrue(insideOperation))
+            .ReturnsAsync(2);
+        _repositoryMock.Setup(x => x.UpdateAsync())
+            .Callback(() => Assert.IsTrue(insideOperation))
+            .Returns(Task.CompletedTask);
+
+        var result = await _service.UpdateAsync(1, new UpdateWorkItemDto
+        {
+            Title = "Reassigned Task",
+            AssignedUserId = 3,
+            Priority = Priority.Medium,
+            DueDate = DateTime.UtcNow.AddDays(5)
+        });
+
+        Assert.AreEqual(3, result.AssignedUserId);
+        Assert.AreEqual(WorkItemStatus.InProgress, result.Status);
+        VerifySerializableOperation();
+        _repositoryMock.Verify(x => x.UpdateAsync(), Times.Once);
+    }
+
+    private void VerifySerializableOperation()
+    {
+        _repositoryMock.Verify(x => x.ExecuteSerializableAsync(
+            It.IsAny<Func<Task<WorkItemResponseDto>>>()), Times.Once);
+    }
+
     private WorkItem ArrangeWorkItem(WorkItemStatus status)
     {
         var workItem = new WorkItem
@@ -310,6 +369,8 @@ public class WorkItemServiceTests
 
     private void VerifyNoWrites()
     {
+        VerifySerializableOperation();
+
         _repositoryMock.Verify(
             x => x.UpdateAsync(),
             Times.Never);
@@ -324,6 +385,8 @@ public class WorkItemServiceTests
         WorkItemStatus newStatus,
         int changedByUserId)
     {
+        VerifySerializableOperation();
+
         _repositoryMock.Verify(
             x => x.AddStatusHistoryAsync(
                 It.Is<StatusHistory>(h =>

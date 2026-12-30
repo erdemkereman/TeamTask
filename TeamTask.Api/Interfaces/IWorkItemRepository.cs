@@ -10,6 +10,7 @@ public interface IWorkItemRepository
         int pageSize,
         WorkItemStatus? status,
         int? assignedUserId);
+    Task<T> ExecuteSerializableAsync<T>(Func<Task<T>> operation);
     public Task<WorkItem?> GetByIdAsync(int id);
     public Task AddAsync(WorkItem workItem);
     public Task UpdateAsync();

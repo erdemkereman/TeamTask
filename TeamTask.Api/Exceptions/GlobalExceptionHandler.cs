@@ -23,6 +23,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             ArgumentException => StatusCodes.Status400BadRequest,
             UnauthorizedAccessException => StatusCodes.Status403Forbidden,
             KeyNotFoundException => StatusCodes.Status404NotFound,
+            ConcurrencyConflictException => StatusCodes.Status409Conflict,
             InvalidOperationException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
@@ -30,6 +31,11 @@ public class GlobalExceptionHandler : IExceptionHandler
         if (statusCode == 500)
         {
             _logger.LogError(exception, "Unexpected server error");
+        }
+
+        else if (exception is ConcurrencyConflictException)
+        {
+            _logger.LogWarning(exception, "Concurrent database operation rejected");
         }
 
         var problemDetails = new ProblemDetails

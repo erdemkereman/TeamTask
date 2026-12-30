@@ -29,32 +29,35 @@ public class SubTaskService : ISubTaskService
         return subTasks.Select(MapToResponseDto).ToList();
     }
 
-    public async Task<SubTaskResponseDto> CreateAsync(
+    public Task<SubTaskResponseDto> CreateAsync(
         int workItemId, CreateSubTaskDto dto)
     {
-        var workItem = await GetWorkItemOrThrowAsync(workItemId);
-
-        if (string.IsNullOrWhiteSpace(dto.Title))
+        return _workItemRepository.ExecuteSerializableAsync<SubTaskResponseDto>(async () =>
         {
-            throw new ArgumentException("Subtask title cannot be empty.");
-        }
+            var workItem = await GetWorkItemOrThrowAsync(workItemId);
 
-        if (workItem.Status == WorkItemStatus.Done)
-        {
-            throw new InvalidOperationException(
-                "Cannot add a subtask to a completed work item.");
-        }
+            if (string.IsNullOrWhiteSpace(dto.Title))
+            {
+                throw new ArgumentException("Subtask title cannot be empty.");
+            }
 
-        SubTask subTask = new SubTask
-        {
-            WorkItemId = workItemId,
-            Title = dto.Title.Trim(),
-            IsCompleted = false
-        };
+            if (workItem.Status == WorkItemStatus.Done)
+            {
+                throw new InvalidOperationException(
+                    "Cannot add a subtask to a completed work item.");
+            }
 
-        await _subTaskRepository.AddAsync(subTask);
+            SubTask subTask = new SubTask
+            {
+                WorkItemId = workItemId,
+                Title = dto.Title.Trim(),
+                IsCompleted = false
+            };
 
-        return MapToResponseDto(subTask);
+            await _subTaskRepository.AddAsync(subTask);
+
+            return MapToResponseDto(subTask);
+        });
     }
 
     public async Task<SubTaskResponseDto> CompleteAsync(

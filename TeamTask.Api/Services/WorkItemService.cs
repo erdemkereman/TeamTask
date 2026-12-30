@@ -86,94 +86,94 @@ public class WorkItemService : IWorkItemService
         return await GetByIdAsync(workItem.Id);
     }
 
-    public async Task<WorkItemResponseDto> UpdateAsync(
+    public Task<WorkItemResponseDto> UpdateAsync(
         int id, UpdateWorkItemDto dto)
     {
-        WorkItem workItem = await GetWorkItemOrThrowAsync(id);
-
-        await ValidateWorkItemAsync(
-            dto.Title,
-            dto.Priority,
-            dto.DueDate,
-            dto.AssignedUserId);
-        
-        if (workItem.Status == WorkItemStatus.InProgress &&
-            workItem.AssignedUserId != dto.AssignedUserId)
+        return _workItemRepository.ExecuteSerializableAsync<WorkItemResponseDto>(async () =>
         {
-            await ValidateWipLimitAsync(dto.AssignedUserId);
-        }
+            WorkItem workItem = await GetWorkItemOrThrowAsync(id);
 
-        workItem.Title = dto.Title.Trim();
-        workItem.AssignedUserId = dto.AssignedUserId;
-        workItem.Priority = dto.Priority;
-        workItem.DueDate = dto.DueDate;
+            await ValidateWorkItemAsync(
+                dto.Title,
+                dto.Priority,
+                dto.DueDate,
+                dto.AssignedUserId);
 
-        await _workItemRepository.UpdateAsync();
+            if (workItem.Status == WorkItemStatus.InProgress &&
+                workItem.AssignedUserId != dto.AssignedUserId)
+            {
+                await ValidateWipLimitAsync(dto.AssignedUserId);
+            }
 
-        return await GetByIdAsync(workItem.Id);
+            workItem.Title = dto.Title.Trim();
+            workItem.AssignedUserId = dto.AssignedUserId;
+            workItem.Priority = dto.Priority;
+            workItem.DueDate = dto.DueDate;
+
+            await _workItemRepository.UpdateAsync();
+
+            return await GetByIdAsync(workItem.Id);
+        });
     }
 
-    public async Task<WorkItemResponseDto> UpdateStatusAsync(
+    public Task<WorkItemResponseDto> UpdateStatusAsync(
         int id, UpdateWorkItemStatusDto dto)
     {
-        WorkItem workItem = await GetWorkItemOrThrowAsync(id);
-
-       
-        if (_currentUserService.UserId != workItem.AssignedUserId &&
-            _currentUserService.Role != Role.Admin)
+        return _workItemRepository.ExecuteSerializableAsync<WorkItemResponseDto>(async () =>
         {
-            throw new UnauthorizedAccessException(
-                "Only the assigned user or an admin can change the status.");
-        }
+            WorkItem workItem = await GetWorkItemOrThrowAsync(id);
 
-       
-        if (!dto.Status.HasValue ||
-            !Enum.IsDefined(dto.Status.Value))
-        {
-            throw new ArgumentException("Invalid or missing status.");
-        }
+            if (_currentUserService.UserId != workItem.AssignedUserId &&
+                _currentUserService.Role != Role.Admin)
+            {
+                throw new UnauthorizedAccessException(
+                    "Only the assigned user or an admin can change the status.");
+            }
 
-        WorkItemStatus oldStatus = workItem.Status;
-        WorkItemStatus newStatus = dto.Status.Value;
+            if (!dto.Status.HasValue ||
+                !Enum.IsDefined(dto.Status.Value))
+            {
+                throw new ArgumentException("Invalid or missing status.");
+            }
 
-     
-        if (!IsValidStatusTransition(oldStatus, newStatus))
-        {
-            throw new InvalidOperationException(
-                $"Invalid status transition from {oldStatus} to {newStatus}.");
-        }
-        
-        if (newStatus == WorkItemStatus.InProgress)
-        {
-            await ValidateWipLimitAsync(workItem.AssignedUserId);
-        }
-       
-        if (newStatus == WorkItemStatus.Done &&
-            await _workItemRepository.HasIncompleteSubTasksAsync(id))
-        {
-            throw new InvalidOperationException(
-                "All subtasks must be completed before marking the work item as Done.");
-        }
+            WorkItemStatus oldStatus = workItem.Status;
+            WorkItemStatus newStatus = dto.Status.Value;
 
-     
-        workItem.Status = newStatus;
+            if (!IsValidStatusTransition(oldStatus, newStatus))
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {oldStatus} to {newStatus}.");
+            }
 
-       
-        StatusHistory statusHistory = new StatusHistory
-        {
-            WorkItemId = workItem.Id,
-            OldStatus = oldStatus,
-            NewStatus = newStatus,
-            ChangedByUserId = _currentUserService.UserId,
-            ChangedAt = DateTime.UtcNow
-        };
+            if (newStatus == WorkItemStatus.InProgress)
+            {
+                await ValidateWipLimitAsync(workItem.AssignedUserId);
+            }
 
-        await _workItemRepository.AddStatusHistoryAsync(statusHistory);
+            if (newStatus == WorkItemStatus.Done &&
+                await _workItemRepository.HasIncompleteSubTasksAsync(id))
+            {
+                throw new InvalidOperationException(
+                    "All subtasks must be completed before marking the work item as Done.");
+            }
 
-       
-        await _workItemRepository.UpdateAsync();
+            workItem.Status = newStatus;
 
-        return MapToResponseDto(workItem);
+            StatusHistory statusHistory = new StatusHistory
+            {
+                WorkItemId = workItem.Id,
+                OldStatus = oldStatus,
+                NewStatus = newStatus,
+                ChangedByUserId = _currentUserService.UserId,
+                ChangedAt = DateTime.UtcNow
+            };
+
+            await _workItemRepository.AddStatusHistoryAsync(statusHistory);
+
+            await _workItemRepository.UpdateAsync();
+
+            return MapToResponseDto(workItem);
+        });
     }
 
     public async Task DeleteAsync(int id)

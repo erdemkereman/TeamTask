@@ -1,4 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Data;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using TeamTask.Api.Exceptions;
 using TeamTask.Api.Data;
 using TeamTask.Api.Entities;
 using TeamTask.Api.Enums;
@@ -14,6 +17,40 @@ public class WorkItemRepository:IWorkItemRepository
         _dbContext = dbContext;
     }
     
+    public async Task<T> ExecuteSerializableAsync<T>(Func<Task<T>> operation)
+    {
+        try
+        {
+            await using var transaction = await _dbContext.Database
+                .BeginTransactionAsync(IsolationLevel.Serializable);
+
+            T result = await operation();
+
+            await transaction.CommitAsync();
+            return result;
+        }
+        catch (Exception exception) when (IsConcurrencyConflict(exception))
+        {
+            throw new ConcurrencyConflictException(
+                "A concurrent operation conflicted with this request. Retry the operation.",
+                exception);
+        }
+    }
+
+    private static bool IsConcurrencyConflict(Exception exception)
+    {
+        for (Exception? current = exception; current != null; current = current.InnerException)
+        {
+            if (current is SqlException { Number: 1205 } ||
+                current is DbUpdateConcurrencyException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public async Task<List<WorkItem>> GetAllAsync(
         int pageNumber,
         int pageSize,
