@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TeamTask.Api.Data;
 using TeamTask.Api.Interfaces;
 using TeamTask.Api.Middleware;
+using TeamTask.Api.Repositories;
 using TeamTask.Api.Services;
 
 
@@ -12,6 +13,8 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IWorkItemRepository, WorkItemRepository>();
+builder.Services.AddScoped<IWorkItemService, WorkItemService>();
 
 
 builder.Services.AddHttpContextAccessor();
